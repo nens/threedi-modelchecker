@@ -1,7 +1,7 @@
 Changelog of threedi-modelchecker
 =================================
 
-2.18.27 (unreleased)
+2.18.27 (2026-11-09)
 --------------------
 
 - Fix check for nonexistent tags so that it can handle invalid integer strings (nens/rana#5291)
