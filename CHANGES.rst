@@ -1,6 +1,12 @@
 Changelog of threedi-modelchecker
 =================================
 
+2.18.28 (unreleased)
+--------------------
+
+- Nothing changed yet.
+
+
 2.18.27 (2026-11-09)
 --------------------
 
