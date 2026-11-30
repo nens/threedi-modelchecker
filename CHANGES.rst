@@ -4,9 +4,7 @@ Changelog of threedi-modelchecker
 2.18.28 (unreleased)
 --------------------
 
-- Add warning check 1407 and error check 1408 for the number of DEM pixels in the
-  largest computational cell (minimum_cell_size * 2^(nr_grid_levels - 1)).
-  Thresholds are 5e5 and 2e6 pixels.
+- Add warning (1407) and error (1408) for computational cells with respectively more than 5e5 and 2e6 pixels (nens/rana#4460)
 
 
 2.18.27 (2026-11-09)
