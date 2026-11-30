@@ -359,6 +359,37 @@ def test_raster_largest_cell_pixels(
 
 
 @pytest.mark.parametrize(
+    "interface_cls", [GDALRasterInterface, RasterIORasterInterface]
+)
+@pytest.mark.parametrize(
+    "largest_cell_size, validity", [(10, True), (15, False), (25, True)]
+)
+def test_raster_largest_cell_pixels_range(
+    tmp_path, interface_cls, largest_cell_size, validity
+):
+    path = create_geotiff(tmp_path / "raster.tiff", dx=1, dy=1)
+    check = RasterLargestCellPixelsCheck(
+        column=models.ModelSettings.dem_file,
+        max_pixels=100,
+        exclude_above=400,
+    )
+    check.largest_cell_size = largest_cell_size
+    assert check.is_valid(path, interface_cls) == validity
+
+
+@pytest.mark.parametrize(
+    "interface_cls", [GDALRasterInterface, RasterIORasterInterface]
+)
+def test_raster_largest_cell_pixels_skips_geographic_crs(tmp_path, interface_cls):
+    path = create_geotiff(tmp_path / "raster.tiff", epsg=4326, dx=0.0001, dy=0.0001)
+    check = RasterLargestCellPixelsCheck(
+        column=models.ModelSettings.dem_file, max_pixels=1
+    )
+    check.largest_cell_size = 100
+    assert check.is_valid(path, interface_cls)
+
+
+@pytest.mark.parametrize(
     "minimum_cell_size, nr_grid_levels, max_pixels, nr_invalid",
     [
         (2, 3, 63, 1),  # largest cell 8 m -> 64 pixels > 63

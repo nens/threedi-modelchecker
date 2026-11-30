@@ -255,9 +255,10 @@ class RasterLargestCellPixelsCheck(BaseRasterCheck):
     Largest cell size = minimum_cell_size * 2**(nr_grid_levels - 1)
     """
 
-    def __init__(self, *args, max_pixels, **kwargs):
+    def __init__(self, *args, max_pixels, exclude_above=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.max_pixels = max_pixels
+        self.exclude_above = exclude_above
 
     def get_invalid(self, session):
         settings = session.query(
@@ -274,10 +275,15 @@ class RasterLargestCellPixelsCheck(BaseRasterCheck):
         with interface_cls(path) as raster:
             if not raster.is_valid_geotiff:
                 return True
+            if not raster.has_projection or raster.is_geographic:
+                return True
             pixel_size = raster.pixel_size[0]
             if not pixel_size:
                 return True
-            return (self.largest_cell_size / pixel_size) ** 2 <= self.max_pixels
+            pixels = (self.largest_cell_size / pixel_size) ** 2
+            if self.exclude_above is not None and pixels > self.exclude_above:
+                return True
+            return pixels <= self.max_pixels
 
     def description(self):
         return (

@@ -2653,6 +2653,7 @@ CHECKS += [
         level=CheckLevel.WARNING,
         column=models.ModelSettings.dem_file,
         max_pixels=LARGEST_CELL_PIXELS_WARNING,
+        exclude_above=LARGEST_CELL_PIXELS_ERROR,
     ),
     RasterLargestCellPixelsCheck(
         error_code=1408,
