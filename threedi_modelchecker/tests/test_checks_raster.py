@@ -11,6 +11,7 @@ from threedi_modelchecker.checks.raster import (
     RasterHasMatchingEPSGCheck,
     RasterHasOneBandCheck,
     RasterIsValidCheck,
+    RasterLargestCellPixelsCheck,
     RasterPixelCountCheck,
     RasterRangeCheck,
     RasterSquareCellsCheck,
@@ -333,6 +334,59 @@ def test_raster_pixel_count(tmp_path, interface_cls, pixel_count_side, validity)
     # max_pixels is x pixels times y pixels
     check = RasterPixelCountCheck(column=models.ModelSettings.dem_file, max_pixels=25)
     assert check.is_valid(path, interface_cls) == validity
+
+
+@pytest.mark.parametrize(
+    "interface_cls", [GDALRasterInterface, RasterIORasterInterface]
+)
+@pytest.mark.parametrize(
+    "largest_cell_size, validity",
+    [
+        (9, True),  # 81 pixels, less than threshold
+        (10, True),  # 100 pixels, equal to threshold
+        (11, False),  # 121 pixels, more than threshold
+    ],
+)
+def test_raster_largest_cell_pixels(
+    tmp_path, interface_cls, largest_cell_size, validity
+):
+    path = create_geotiff(tmp_path / "raster.tiff", dx=1, dy=1)
+    check = RasterLargestCellPixelsCheck(
+        column=models.ModelSettings.dem_file, max_pixels=100
+    )
+    check.largest_cell_size = largest_cell_size
+    assert check.is_valid(path, interface_cls) == validity
+
+
+@pytest.mark.parametrize(
+    "minimum_cell_size, nr_grid_levels, max_pixels, nr_invalid",
+    [
+        (2, 3, 63, 1),  # largest cell 8 m -> 64 pixels > 63
+        (2, 3, 64, 0),  # 64 pixels, equal to threshold
+        (64, 1, 4095, 1),  # nr_grid_levels=1: largest cell is minimum_cell_size
+        (2, None, 1, 0),  # missing setting
+        (None, 3, 1, 0),  # missing setting
+        (2, 0, 1, 0),  # invalid setting
+    ],
+)
+def test_raster_largest_cell_pixels_get_invalid(
+    tmp_path,
+    session_local,
+    minimum_cell_size,
+    nr_grid_levels,
+    max_pixels,
+    nr_invalid,
+):
+    create_geotiff(tmp_path / "rasters" / "raster.tiff", dx=1, dy=1)
+    factories.ModelSettingsFactory(
+        dem_file="raster.tiff",
+        minimum_cell_size=minimum_cell_size,
+        nr_grid_levels=nr_grid_levels,
+    )
+    check = RasterLargestCellPixelsCheck(
+        column=models.ModelSettings.dem_file, max_pixels=max_pixels
+    )
+    assert len(check.get_invalid(session_local)) == nr_invalid
 
 
 @pytest.mark.parametrize(
