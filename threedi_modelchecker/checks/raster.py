@@ -248,6 +248,44 @@ class RasterPixelCountCheck(BaseRasterCheck):
         return f"The file in {self.column_name} exceeds {self.max_pixels} pixels."
 
 
+class RasterLargestCellPixelsCheck(BaseRasterCheck):
+    """Check that the largest computational cell does not contain more than
+    max_pixels raster pixels.
+
+    Largest cell size = minimum_cell_size * 2**(nr_grid_levels - 1)
+    """
+
+    def __init__(self, *args, max_pixels, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.max_pixels = max_pixels
+
+    def get_invalid(self, session):
+        settings = session.query(
+            models.ModelSettings.minimum_cell_size,
+            models.ModelSettings.nr_grid_levels,
+        ).first()
+        # missing or invalid settings are reported by other checks
+        if settings is None or None in settings or min(settings) <= 0:
+            return []
+        self.largest_cell_size = settings[0] * 2 ** (settings[1] - 1)
+        return super().get_invalid(session)
+
+    def is_valid(self, path: str, interface_cls: Type[RasterInterface]):
+        with interface_cls(path) as raster:
+            if not raster.is_valid_geotiff:
+                return True
+            pixel_size = raster.pixel_size[0]
+            if not pixel_size:
+                return True
+            return (self.largest_cell_size / pixel_size) ** 2 <= self.max_pixels
+
+    def description(self):
+        return (
+            f"The largest computational cell contains more than {self.max_pixels:g} "
+            f"pixels of the raster in {self.column_name}."
+        )
+
+
 class RasterRangeCheck(BaseRasterCheck):
     """Check whether a raster has values outside of provided range.
 
