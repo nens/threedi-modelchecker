@@ -250,9 +250,11 @@ class RasterPixelCountCheck(BaseRasterCheck):
 
 class RasterLargestCellPixelsCheck(BaseRasterCheck):
     """Check that the largest computational cell does not contain more than
-    max_pixels raster pixels.
+    max_pixels raster pixels. If exclude_above is set, cells with more than exclude_above
+    pixels are ignored, this allows using this check for a warning range and for an error threshold
 
-    Largest cell size = minimum_cell_size * 2**(nr_grid_levels - 1)
+    Largest cell size [m] = minimum_cell_size [m] * 2**(nr_grid_levels - 1)
+    pixels in largest cell = (largest cell size / raster pixel size) ** 2
     """
 
     def __init__(self, *args, max_pixels, exclude_above=None, **kwargs):
@@ -286,10 +288,7 @@ class RasterLargestCellPixelsCheck(BaseRasterCheck):
             return pixels <= self.max_pixels
 
     def description(self):
-        return (
-            f"The largest computational cell contains more than {self.max_pixels:g} "
-            f"pixels of the raster in {self.column_name}."
-        )
+        return f"The largest computational cell contains more than {self.max_pixels:g}."
 
 
 class RasterRangeCheck(BaseRasterCheck):
