@@ -96,6 +96,7 @@ from .checks.raster import (
     RasterGridSizeCheck,
     RasterHasOneBandCheck,
     RasterIsValidCheck,
+    RasterLargestCellPixelsCheck,
     RasterPixelCountCheck,
     RasterRangeCheck,
     RasterSquareCellsCheck,
@@ -115,6 +116,9 @@ from .checks.timeseries import (
 )
 
 TOLERANCE_M = 1.0
+# max number of DEM pixels in the largest computational cell
+LARGEST_CELL_PIXELS_WARNING = 5e5
+LARGEST_CELL_PIXELS_ERROR = 2e6
 
 
 def is_none_or_empty(col):
@@ -2643,6 +2647,19 @@ CHECKS += [
     RasterPixelCountCheck(
         error_code=1405,
         column=models.ModelSettings.dem_file,
+    ),
+    RasterLargestCellPixelsCheck(
+        error_code=1407,
+        level=CheckLevel.WARNING,
+        column=models.ModelSettings.dem_file,
+        max_pixels=LARGEST_CELL_PIXELS_WARNING,
+        exclude_above=LARGEST_CELL_PIXELS_ERROR,
+    ),
+    RasterLargestCellPixelsCheck(
+        error_code=1408,
+        level=CheckLevel.ERROR,
+        column=models.ModelSettings.dem_file,
+        max_pixels=LARGEST_CELL_PIXELS_ERROR,
     ),
 ]
 

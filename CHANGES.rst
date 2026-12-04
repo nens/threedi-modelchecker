@@ -4,7 +4,7 @@ Changelog of threedi-modelchecker
 2.18.28 (unreleased)
 --------------------
 
-- Nothing changed yet.
+- Add warning (1407) and error (1408) for computational cells with respectively more than 5e5 and 2e6 pixels (nens/rana#4460)
 
 
 2.18.27 (2026-11-09)

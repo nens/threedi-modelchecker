@@ -248,6 +248,49 @@ class RasterPixelCountCheck(BaseRasterCheck):
         return f"The file in {self.column_name} exceeds {self.max_pixels} pixels."
 
 
+class RasterLargestCellPixelsCheck(BaseRasterCheck):
+    """Check that the largest computational cell does not contain more than
+    max_pixels raster pixels. If exclude_above is set, cells with more than exclude_above
+    pixels are ignored, this allows using this check for a warning range and for an error threshold
+
+    Largest cell size [m] = minimum_cell_size [m] * 2**(nr_grid_levels - 1)
+    pixels in largest cell = (largest cell size / raster pixel size) ** 2
+    """
+
+    def __init__(self, *args, max_pixels, exclude_above=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.max_pixels = max_pixels
+        self.exclude_above = exclude_above
+
+    def get_invalid(self, session):
+        settings = session.query(
+            models.ModelSettings.minimum_cell_size,
+            models.ModelSettings.nr_grid_levels,
+        ).first()
+        # missing or invalid settings are reported by other checks
+        if settings is None or None in settings or min(settings) <= 0:
+            return []
+        self.largest_cell_size = settings[0] * 2 ** (settings[1] - 1)
+        return super().get_invalid(session)
+
+    def is_valid(self, path: str, interface_cls: Type[RasterInterface]):
+        with interface_cls(path) as raster:
+            if not raster.is_valid_geotiff:
+                return True
+            if not raster.has_projection or raster.is_geographic:
+                return True
+            pixel_size = raster.pixel_size[0]
+            if not pixel_size:
+                return True
+            pixels = (self.largest_cell_size / pixel_size) ** 2
+            if self.exclude_above is not None and pixels > self.exclude_above:
+                return True
+            return pixels <= self.max_pixels
+
+    def description(self):
+        return f"The largest computational cell contains more than {self.max_pixels:g}."
+
+
 class RasterRangeCheck(BaseRasterCheck):
     """Check whether a raster has values outside of provided range.
 
