@@ -1,9 +1,9 @@
 from unittest import mock
 
 import pytest
-from threedi_schema import ThreediDatabase
+from threedi_schema import models, ThreediDatabase
 
-from threedi_modelchecker.config import CHECKS
+from threedi_modelchecker.config import CHECKS, Config
 from threedi_modelchecker.model_checks import (
     BaseCheck,
     get_epsg_data_from_raster,
@@ -54,6 +54,21 @@ def test_context_server(threedi_db, context):
 def test_get_model_error_iterator(model_checker):
     errors = list(model_checker.errors(level="info"))
     assert len(errors) == 0
+
+
+@pytest.mark.parametrize(
+    "ratio, expected_errors",
+    [(None, [3]), (-0.1, [1121]), (0, []), (0.5, []), (1, []), (1.1, [1121])],
+)
+def test_pump_implicit_ratio(session, ratio, expected_errors):
+    factories.NumericalSettingsFactory(pump_implicit_ratio=ratio)
+    errors = [
+        check.error_code
+        for check in Config([models.NumericalSettings]).iter_checks()
+        if check.column_name == "numerical_settings.pump_implicit_ratio"
+        and check.get_invalid(session)
+    ]
+    assert errors == expected_errors
 
 
 def id_func(param):

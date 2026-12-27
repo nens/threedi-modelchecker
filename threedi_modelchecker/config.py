@@ -3586,6 +3586,7 @@ not_null_columns = [
     models.MemoryControl.target_type,
     models.MemoryControl.upper_threshold,
     models.ModelSettings.node_open_water_detection,
+    models.NumericalSettings.pump_implicit_ratio,
     models.Obstacle.crest_level,
     models.Orifice.connection_node_id_end,
     models.Orifice.connection_node_id_start,

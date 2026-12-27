@@ -4,7 +4,7 @@ Changelog of threedi-modelchecker
 2.18.28 (unreleased)
 --------------------
 
-- Nothing changed yet.
+- Report a missing pump implicit ratio in numerical settings (nens/threedi-modelchecker#542).
 
 
 2.18.27 (2026-11-09)
